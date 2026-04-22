@@ -7,14 +7,14 @@ from openenv.core import Action as BaseAction, Observation as BaseObservation
 # ─────────────────────────────────────────
 # Action
 # ─────────────────────────────────────────
-class EdaOpenenvAction(BaseAction):
+class AdvanceAgentAction(BaseAction):
     action_type: str = "clean_data"
 
 
 # ─────────────────────────────────────────
 # Observation
 # ─────────────────────────────────────────
-class EdaOpenenvObservation(BaseObservation):
+class AdvanceAgentObservation(BaseObservation):
     dataset_head: List[Dict]     = []
     columns:      List[str]      = []
     stats:        Dict[str, Any] = {}
@@ -33,8 +33,8 @@ class EdaOpenenvObservation(BaseObservation):
 
 
 # Aliases for backward compatibility
-Observation = EdaOpenenvObservation
-Action      = EdaOpenenvAction
+Observation = AdvanceAgentObservation
+Action      = AdvanceAgentAction
 
 
 # ─────────────────────────────────────────
