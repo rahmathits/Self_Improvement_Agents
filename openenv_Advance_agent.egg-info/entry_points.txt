@@ -1,0 +1,2 @@
+[console_scripts]
+server = Advance_agent.server.app:main

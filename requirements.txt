@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+pydantic
+pandas
+numpy
+transformers
+datasets
+torch
+scikit-learn
+websockets
+python-multipart
+openenv-core
+openai>=1.30.0
+
+
