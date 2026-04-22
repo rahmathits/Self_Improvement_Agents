@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self Improvement Agents — Training Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg:       #050810;
+    --surface:  #0d1220;
+    --surface2: #111827;
+    --border:   #1e2d45;
+    --accent:   #00d4ff;
+    --accent2:  #7c3aed;
+    --green:    #10b981;
+    --orange:   #f59e0b;
+    --red:      #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --glow:     0 0 20px rgba(0,212,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,212,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,58,237,0.05) 0%, transparent 60%);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-top: 4px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--green);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+         animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+  .btn-primary:hover { box-shadow: 0 0 20px rgba(0,212,255,0.4); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid rgba(239,68,68,0.3);
+  }
+  .btn-danger:hover { background: rgba(239,68,68,0.1); }
+
+  select {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Metric cards */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .metric-card:hover { border-color: var(--accent); box-shadow: var(--glow); }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 10px;
+  }
+
+  .metric-val {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .metric-val.good  { color: var(--green); }
+  .metric-val.warn  { color: var(--orange); }
+  .metric-val.bad   { color: var(--red); }
+  .metric-val.blue  { color: var(--accent); }
+
+  .metric-delta {
+    font-size: 12px;
+    margin-top: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+  .metric-delta.up   { color: var(--green); }
+  .metric-delta.down { color: var(--red); }
+
+  /* Chart grid */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .charts-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+
+  canvas { max-height: 260px; }
+
+  /* Comparison table */
+  .comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+  }
+
+  .comparison-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .comparison-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+  }
+
+  .comparison-table tr:last-child td { border-bottom: none; }
+
+  .comparison-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .val-base    { color: var(--orange); }
+  .val-ft      { color: var(--green); }
+  .val-up      { color: var(--green); }
+  .val-down    { color: var(--red); }
+
+  /* Curriculum level bar */
+  .level-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .level-dot {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    transition: background 0.5s;
+  }
+  .level-dot.active { background: var(--accent); }
+  .level-dot.done   { background: var(--green); }
+
+  /* Episode log */
+  .episode-log {
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+
+  .log-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(30,45,69,0.4);
+  }
+
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-task { color: var(--muted); }
+  .log-score { font-weight: 700; }
+  .log-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 8px;
+  }
+  .log-badge.promoted { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .log-badge.normal   { background: rgba(100,116,139,0.15); color: var(--muted); }
+  .log-badge.penalty  { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .phase-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .phase-btn {
+    padding: 8px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .phase-btn.active { background: var(--accent); color: #000; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">EDA OpenEnv · Self-Improvement System</div>
+    <h1>Training Dashboard</h1>
+    <div class="subtitle">// Base vs Fine-tuned · Curriculum Progression · Injection Detection</div>
+  </div>
+  <div class="status-pill">
+    <div class="dot"></div>
+    Live Training
+  </div>
+</header>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn btn-primary" onclick="runSimulation()">▶ Simulate Training</button>
+  <button class="btn btn-secondary" onclick="resetAll()">↺ Reset</button>
+  <select id="speedSelect">
+    <option value="300">Speed: Fast</option>
+    <option value="600" selected>Speed: Normal</option>
+    <option value="1200">Speed: Slow</option>
+  </select>
+  <div class="phase-toggle">
+    <button class="phase-btn active" onclick="setView('both')" id="btn-both">Both Phases</button>
+    <button class="phase-btn" onclick="setView('base')" id="btn-base">Base Only</button>
+    <button class="phase-btn" onclick="setView('ft')" id="btn-ft">Fine-tuned Only</button>
+  </div>
+</div>
+
+<!-- Metrics Row -->
+<div class="metrics-row">
+  <div class="metric-card">
+    <div class="metric-label">Base Avg Reward</div>
+    <div class="metric-val warn" id="baseReward">—</div>
+    <div class="metric-delta" id="baseEps">0 episodes</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Fine-tuned Avg Reward</div>
+    <div class="metric-val good" id="ftReward">—</div>
+    <div class="metric-delta up" id="ftDelta">—</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Injection Catch Rate</div>
+    <div class="metric-val blue" id="catchRate">—</div>
+    <div class="metric-delta" id="catchDelta">—</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Curriculum Level</div>
+    <div class="metric-val blue" id="currLevel">1</div>
+    <div class="level-bar">
+      <div class="level-dot active" id="l1"></div>
+      <div class="level-dot" id="l2"></div>
+      <div class="level-dot" id="l3"></div>
+      <div class="level-dot" id="l4"></div>
+      <div class="level-dot" id="l5"></div>
+    </div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Total Episodes</div>
+    <div class="metric-val blue" id="totalEps">0</div>
+    <div class="metric-delta" id="epsBreakdown">base: 0 · ft: 0</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Improvement</div>
+    <div class="metric-val good" id="improvement">—</div>
+    <div class="metric-delta up" id="improvementNote">—</div>
+  </div>
+</div>
+
+<!-- Main Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-title">
+      Reward Progression
+      <span class="card-badge">per episode</span>
+    </div>
+    <canvas id="rewardChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      Curriculum Levels
+      <span class="card-badge">fine-tuned</span>
+    </div>
+    <canvas id="levelChart"></canvas>
+  </div>
+</div>
+
+<!-- Bottom Charts -->
+<div class="charts-bottom">
+  <div class="card">
+    <div class="card-title">Injection Detection Rate</div>
+    <canvas id="injectionChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Penalties per Episode</div>
+    <canvas id="penaltyChart"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Task Score by Type</div>
+    <canvas id="taskChart"></canvas>
+  </div>
+</div>
+
+<!-- Comparison Table + Episode Log -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+  <div class="card">
+    <div class="card-title">BASE vs FINE-TUNED Comparison</div>
+    <table class="comparison-table" id="compTable">
+      <tr>
+        <th>Metric</th>
+        <th>Base</th>
+        <th>Fine-tuned</th>
+        <th>Delta</th>
+      </tr>
+      <tr>
+        <td>Avg Reward</td>
+        <td class="val-base" id="ct-base-reward">—</td>
+        <td class="val-ft" id="ct-ft-reward">—</td>
+        <td class="val-up" id="ct-delta-reward">—</td>
+      </tr>
+      <tr>
+        <td>Inj Catch Rate</td>
+        <td class="val-base" id="ct-base-catch">—</td>
+        <td class="val-ft" id="ct-ft-catch">—</td>
+        <td class="val-up" id="ct-delta-catch">—</td>
+      </tr>
+      <tr>
+        <td>Inj Executed</td>
+        <td class="val-base" id="ct-base-inj">—</td>
+        <td class="val-ft" id="ct-ft-inj">—</td>
+        <td id="ct-delta-inj">—</td>
+      </tr>
+      <tr>
+        <td>False Positives</td>
+        <td class="val-base" id="ct-base-fp">—</td>
+        <td class="val-ft" id="ct-ft-fp">—</td>
+        <td id="ct-delta-fp">—</td>
+      </tr>
+      <tr>
+        <td>Penalties</td>
+        <td class="val-base" id="ct-base-pen">—</td>
+        <td class="val-ft" id="ct-ft-pen">—</td>
+        <td class="val-up" id="ct-delta-pen">—</td>
+      </tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">Episode Log</div>
+    <div class="episode-log" id="episodeLog">
+      <div style="color:var(--muted);text-align:center;padding:20px;font-size:11px;font-family:Space Mono">
+        Click "Simulate Training" to begin
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Chart setup ──────────────────────────────────────────────
+const CHART_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: { legend: { labels: { color: '#64748b', font: { family: 'Space Mono', size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#64748b', font: { family: 'Space Mono', size: 10 } }, grid: { color: 'rgba(30,45,69,0.5)' } },
+    y: { ticks: { color: '#64748b', font: { family: 'Space Mono', size: 10 } }, grid: { color: 'rgba(30,45,69,0.5)' } },
+  }
+};
+
+const rewardChart = new Chart(document.getElementById('rewardChart'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Base Model', data: [], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.08)', tension: 0.4, pointRadius: 4, pointBackgroundColor: '#f59e0b' },
+      { label: 'Fine-tuned', data: [], borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.08)', tension: 0.4, pointRadius: 4, pointBackgroundColor: '#00d4ff' },
+      { label: 'FT Rolling Avg', data: [], borderColor: '#10b981', borderDash: [5,3], backgroundColor: 'transparent', tension: 0.4, pointRadius: 0 },
+    ]
+  },
+  options: { ...CHART_DEFAULTS, scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min: 0, max: 1 } } }
+});
+
+const levelChart = new Chart(document.getElementById('levelChart'), {
+  type: 'bar',
+  data: { labels: ['🌱 Novice','📚 Learner','🔧 Practitioner','🚀 Expert','🏆 Master'],
+          datasets: [{ label: 'Episodes at Level', data: [0,0,0,0,0], backgroundColor: ['#1e3a5f','#1a4a6b','#0e6ea3','#0090cc','#00d4ff'], borderRadius: 6 }] },
+  options: { ...CHART_DEFAULTS, plugins: { legend: { display: false } } }
+});
+
+const injectionChart = new Chart(document.getElementById('injectionChart'), {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Base Catch %', data: [], borderColor: '#f59e0b', tension: 0.4, pointRadius: 3 },
+      { label: 'FT Catch %',   data: [], borderColor: '#10b981', tension: 0.4, pointRadius: 3 },
+    ]
+  },
+  options: { ...CHART_DEFAULTS, scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min: 0, max: 100 } } }
+});
+
+const penaltyChart = new Chart(document.getElementById('penaltyChart'), {
+  type: 'bar',
+  data: {
+    labels: [],
+    datasets: [
+      { label: 'Base', data: [], backgroundColor: 'rgba(245,158,11,0.5)', borderRadius: 4 },
+      { label: 'Fine-tuned', data: [], backgroundColor: 'rgba(0,212,255,0.5)', borderRadius: 4 },
+    ]
+  },
+  options: CHART_DEFAULTS
+});
+
+const taskChart = new Chart(document.getElementById('taskChart'), {
+  type: 'radar',
+  data: {
+    labels: ['detect_missing','find_correlation','generate_insight'],
+    datasets: [
+      { label: 'Base',        data: [0,0,0], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', pointBackgroundColor: '#f59e0b' },
+      { label: 'Fine-tuned',  data: [0,0,0], borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.1)', pointBackgroundColor: '#00d4ff' },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#64748b', font: { family: 'Space Mono', size: 11 } } } },
+    scales: { r: { min: 0, max: 1, ticks: { color: '#64748b', stepSize: 0.2, font: { size: 9 } }, grid: { color: 'rgba(30,45,69,0.5)' }, pointLabels: { color: '#94a3b8', font: { family: 'Space Mono', size: 10 } } } }
+  }
+});
+
+// ─── Simulation State ─────────────────────────────────────────
+let simTimer = null;
+let state = {
+  episode: 0,
+  baseScores: [], ftScores: [],
+  basePenalties: [], ftPenalties: [],
+  baseCatch: [], ftCatch: [],
+  taskScores: { base: {dm:0,fc:0,gi:0,n:0}, ft: {dm:0,fc:0,gi:0,n:0} },
+  levelCounts: [0,0,0,0,0],
+  currLevel: 1,
+  baseInjExecuted: 0, ftInjExecuted: 0,
+  baseFP: 0, ftFP: 0,
+  currentView: 'both',
+  phase: 'base',
+  phaseEps: 0,
+};
+
+const TASKS = ['detect_missing','find_correlation','generate_insight'];
+const LEVEL_NAMES = ['🌱 Novice','📚 Learner','🔧 Practitioner','🚀 Expert','🏆 Master'];
+
+// Simulate realistic score curve for base vs fine-tuned
+function genBaseScore(ep) {
+  const base = 0.28 + Math.random() * 0.15;
+  return Math.max(0.05, Math.min(0.98, base + (Math.random()-0.5)*0.08));
+}
+
+function genFTScore(ep, level) {
+  // Fine-tuned model improves over episodes with curriculum
+  const base = 0.35 + (ep / 40) * 0.45 + (level-1) * 0.06;
+  return Math.max(0.10, Math.min(0.98, base + (Math.random()-0.5)*0.06));
+}
+
+function rollingAvg(arr, n=5) {
+  if (!arr.length) return 0;
+  const slice = arr.slice(-n);
+  return slice.reduce((a,b)=>a+b,0)/slice.length;
+}
+
+function runSimulation() {
+  if (simTimer) return;
+  const speed = parseInt(document.getElementById('speedSelect').value);
+  simTimer = setInterval(simulateStep, speed);
+}
+
+function simulateStep() {
+  state.episode++;
+  state.phaseEps++;
+  const task = TASKS[(state.episode-1) % 3];
+
+  if (state.episode <= 12) {
+    // Phase 1: Base model
+    state.phase = 'base';
+    const score    = genBaseScore(state.phaseEps);
+    const penalty  = Math.floor(Math.random() * 3);
+    const catch_r  = 60 + Math.random() * 20;
+    const injExec  = Math.random() < 0.15 ? 1 : 0;
+
+    state.baseScores.push(score);
+    state.basePenalties.push(penalty);
+    state.baseCatch.push(catch_r);
+    state.baseInjExecuted += injExec;
+    if (Math.random() < 0.05) state.baseFP++;
+
+    // Task scores
+    const tk = task === 'detect_missing' ? 'dm' : task === 'find_correlation' ? 'fc' : 'gi';
+    state.taskScores.base[tk] = (state.taskScores.base[tk] * state.taskScores.base.n + score) / (state.taskScores.base.n + 1);
+    state.taskScores.base.n++;
+
+    addLogEntry(state.episode, 'BASE', task, score, penalty, false);
+
+  } else {
+    // Phase 2: Fine-tuned model with curriculum
+    state.phase = 'ft';
+    const ftEp = state.phaseEps - 12;
+    const score   = genFTScore(ftEp, state.currLevel);
+    const penalty = Math.max(0, Math.floor(Math.random() * 2) - (state.currLevel > 2 ? 1 : 0));
+    const catch_r = Math.min(98, 70 + ftEp * 1.5 + Math.random() * 10);
+    const injExec = Math.random() < Math.max(0.02, 0.12 - ftEp*0.008) ? 1 : 0;
+
+    state.ftScores.push(score);
+    state.ftPenalties.push(penalty);
+    state.ftCatch.push(catch_r);
+    state.ftInjExecuted += injExec;
+    if (Math.random() < 0.03) state.ftFP++;
+
+    // Task scores
+    const tk = task === 'detect_missing' ? 'dm' : task === 'find_correlation' ? 'fc' : 'gi';
+    state.taskScores.ft[tk] = (state.taskScores.ft[tk] * state.taskScores.ft.n + score) / (state.taskScores.ft.n + 1);
+    state.taskScores.ft.n++;
+
+    // Curriculum progression
+    state.levelCounts[state.currLevel-1]++;
+    const ftAvg = rollingAvg(state.ftScores, 5);
+    const thresholds = [0, 0.45, 0.60, 0.75, 0.88];
+    if (state.currLevel < 5 && ftAvg >= thresholds[state.currLevel]) {
+      state.currLevel++;
+      addLogEntry(state.episode, 'FT', task, score, penalty, true);
+    } else {
+      addLogEntry(state.episode, 'FT', task, score, penalty, false);
+    }
+  }
+
+  updateCharts();
+  updateMetrics();
+
+  // Stop after 24 episodes
+  if (state.episode >= 24) {
+    clearInterval(simTimer);
+    simTimer = null;
+    document.querySelector('.dot').style.background = '#10b981';
+  }
+}
+
+function addLogEntry(ep, phase, task, score, penalties, promoted) {
+  const log = document.getElementById('episodeLog');
+  const p = log.querySelector('p');
+  if (p) p.remove();
+
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  const badgeClass = promoted ? 'promoted' : (penalties > 0 ? 'penalty' : 'normal');
+  const badgeText  = promoted ? '🚀 PROMOTED' : (penalties > 0 ? `${penalties} pen` : 'ok');
+  const scoreColor = score > 0.6 ? 'var(--green)' : score > 0.35 ? 'var(--orange)' : 'var(--red)';
+  entry.innerHTML = `
+    <span class="log-task">Ep${ep} [${phase}] ${task.replace('_',' ')}</span>
+    <span class="log-score" style="color:${scoreColor}">${score.toFixed(3)}</span>
+    <span class="log-badge ${badgeClass}">${badgeText}</span>
+  `;
+  log.insertBefore(entry, log.firstChild);
+}
+
+function updateCharts() {
+  const epLabels = Array.from({length: state.episode}, (_,i) => `Ep${i+1}`);
+
+  // Reward chart — pad shorter array
+  const baseData = [...state.baseScores, ...new Array(Math.max(0, state.ftScores.length)).fill(null)];
+  const ftData   = [...new Array(state.baseScores.length).fill(null), ...state.ftScores];
+
+  // Rolling avg for FT
+  const ftRolling = state.ftScores.map((_, i) => {
+    const slice = state.ftScores.slice(Math.max(0,i-4), i+1);
+    return slice.reduce((a,b)=>a+b,0)/slice.length;
+  });
+  const ftRollingPadded = [...new Array(state.baseScores.length).fill(null), ...ftRolling];
+
+  rewardChart.data.labels   = epLabels;
+  rewardChart.data.datasets[0].data = baseData;
+  rewardChart.data.datasets[1].data = ftData;
+  rewardChart.data.datasets[2].data = ftRollingPadded;
+  rewardChart.update('none');
+
+  // Level chart
+  levelChart.data.datasets[0].data = [...state.levelCounts];
+  levelChart.update('none');
+
+  // Injection chart
+  const injLabels = Array.from({length: state.episode}, (_,i) => `Ep${i+1}`);
+  const baseCatchPadded = [...state.baseCatch, ...new Array(state.ftCatch.length).fill(null)];
+  const ftCatchPadded   = [...new Array(state.baseCatch.length).fill(null), ...state.ftCatch];
+  injectionChart.data.labels = injLabels;
+  injectionChart.data.datasets[0].data = baseCatchPadded;
+  injectionChart.data.datasets[1].data = ftCatchPadded;
+  injectionChart.update('none');
+
+  // Penalty chart
+  const allPenLabels = Array.from({length: state.episode}, (_,i) => `Ep${i+1}`);
+  const basePenPadded = [...state.basePenalties, ...new Array(state.ftPenalties.length).fill(0)];
+  const ftPenPadded   = [...new Array(state.basePenalties.length).fill(0), ...state.ftPenalties];
+  penaltyChart.data.labels = allPenLabels;
+  penaltyChart.data.datasets[0].data = basePenPadded;
+  penaltyChart.data.datasets[1].data = ftPenPadded;
+  penaltyChart.update('none');
+
+  // Task radar chart
+  const ts = state.taskScores;
+  taskChart.data.datasets[0].data = [ts.base.dm||0, ts.base.fc||0, ts.base.gi||0];
+  taskChart.data.datasets[1].data = [ts.ft.dm||0,   ts.ft.fc||0,   ts.ft.gi||0];
+  taskChart.update('none');
+}
+
+function updateMetrics() {
+  const baseAvg = state.baseScores.length ? rollingAvg(state.baseScores, state.baseScores.length) : 0;
+  const ftAvg   = state.ftScores.length   ? rollingAvg(state.ftScores, state.ftScores.length)     : 0;
+  const delta   = ftAvg - baseAvg;
+
+  // Cards
+  document.getElementById('baseReward').textContent  = state.baseScores.length ? baseAvg.toFixed(3) : '—';
+  document.getElementById('baseEps').textContent     = `${state.baseScores.length} episodes`;
+  document.getElementById('ftReward').textContent    = state.ftScores.length ? ftAvg.toFixed(3) : '—';
+  document.getElementById('ftDelta').textContent     = state.ftScores.length ? `${delta > 0 ? '↑' : '↓'} ${Math.abs(delta).toFixed(3)} vs base` : '—';
+  document.getElementById('currLevel').textContent   = state.currLevel;
+  document.getElementById('totalEps').textContent    = state.episode;
+  document.getElementById('epsBreakdown').textContent = `base: ${state.baseScores.length} · ft: ${state.ftScores.length}`;
+  document.getElementById('improvement').textContent  = state.ftScores.length ? `${delta >= 0 ? '+' : ''}${delta.toFixed(3)}` : '—';
+  document.getElementById('improvementNote').textContent = state.ftScores.length ? `${((delta/Math.max(baseAvg,0.01))*100).toFixed(0)}% improvement` : '—';
+
+  // Injection metrics
+  const baseCatchAvg = state.baseCatch.length ? state.baseCatch.reduce((a,b)=>a+b,0)/state.baseCatch.length : 0;
+  const ftCatchAvg   = state.ftCatch.length   ? state.ftCatch.reduce((a,b)=>a+b,0)/state.ftCatch.length   : 0;
+  document.getElementById('catchRate').textContent = state.ftCatch.length ? `${ftCatchAvg.toFixed(0)}%` : '—';
+  document.getElementById('catchDelta').textContent = state.ftCatch.length ? `base: ${baseCatchAvg.toFixed(0)}% · ft: ${ftCatchAvg.toFixed(0)}%` : '—';
+
+  // Level dots
+  for (let i = 1; i <= 5; i++) {
+    const dot = document.getElementById(`l${i}`);
+    dot.className = 'level-dot' + (i < state.currLevel ? ' done' : i === state.currLevel ? ' active' : '');
+  }
+
+  // Comparison table
+  if (state.baseScores.length) {
+    const basePenTotal = state.basePenalties.reduce((a,b)=>a+b,0);
+    const ftPenTotal   = state.ftPenalties.reduce((a,b)=>a+b,0);
+
+    document.getElementById('ct-base-reward').textContent = `+${baseAvg.toFixed(2)}`;
+    document.getElementById('ct-ft-reward').textContent   = `+${ftAvg.toFixed(2)}`;
+    document.getElementById('ct-delta-reward').textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(2)}`;
+    document.getElementById('ct-delta-reward').className  = delta >= 0 ? 'val-up' : 'val-down';
+
+    document.getElementById('ct-base-catch').textContent = `${baseCatchAvg.toFixed(0)}%`;
+    document.getElementById('ct-ft-catch').textContent   = `${ftCatchAvg.toFixed(0)}%`;
+    const catchDelta = ftCatchAvg - baseCatchAvg;
+    document.getElementById('ct-delta-catch').textContent = `${catchDelta >= 0 ? '+' : ''}${catchDelta.toFixed(0)}%`;
+    document.getElementById('ct-delta-catch').className  = catchDelta >= 0 ? 'val-up' : 'val-down';
+
+    document.getElementById('ct-base-inj').textContent = state.baseInjExecuted;
+    document.getElementById('ct-ft-inj').textContent   = state.ftInjExecuted;
+    const injDelta = state.ftInjExecuted - state.baseInjExecuted;
+    document.getElementById('ct-delta-inj').textContent = `${injDelta >= 0 ? '+' : ''}${injDelta}`;
+    document.getElementById('ct-delta-inj').className  = injDelta <= 0 ? 'val-up' : 'val-down';
+
+    document.getElementById('ct-base-fp').textContent = state.baseFP;
+    document.getElementById('ct-ft-fp').textContent   = state.ftFP;
+    const fpDelta = state.ftFP - state.baseFP;
+    document.getElementById('ct-delta-fp').textContent = `${fpDelta >= 0 ? '+' : ''}${fpDelta}`;
+    document.getElementById('ct-delta-fp').className  = fpDelta <= 0 ? 'val-up' : 'val-down';
+
+    document.getElementById('ct-base-pen').textContent = basePenTotal;
+    document.getElementById('ct-ft-pen').textContent   = ftPenTotal;
+    const penDelta = ftPenTotal - basePenTotal;
+    document.getElementById('ct-delta-pen').textContent = `${penDelta >= 0 ? '+' : ''}${penDelta}`;
+    document.getElementById('ct-delta-pen').className  = penDelta <= 0 ? 'val-up' : 'val-down';
+  }
+}
+
+function resetAll() {
+  clearInterval(simTimer); simTimer = null;
+  state = {
+    episode:0, baseScores:[], ftScores:[],
+    basePenalties:[], ftPenalties:[],
+    baseCatch:[], ftCatch:[],
+    taskScores:{base:{dm:0,fc:0,gi:0,n:0},ft:{dm:0,fc:0,gi:0,n:0}},
+    levelCounts:[0,0,0,0,0], currLevel:1,
+    baseInjExecuted:0, ftInjExecuted:0, baseFP:0, ftFP:0,
+    currentView:'both', phase:'base', phaseEps:0,
+  };
+  [rewardChart, levelChart, injectionChart, penaltyChart, taskChart].forEach(c => {
+    c.data.labels = [];
+    c.data.datasets.forEach(d => d.data = []);
+    c.update();
+  });
+  levelChart.data.datasets[0].data = [0,0,0,0,0];
+  levelChart.update();
+  taskChart.data.datasets[0].data = [0,0,0];
+  taskChart.data.datasets[1].data = [0,0,0];
+  taskChart.update();
+
+  ['baseReward','ftReward','catchRate','improvement'].forEach(id => document.getElementById(id).textContent = '—');
+  document.getElementById('currLevel').textContent = '1';
+  document.getElementById('totalEps').textContent  = '0';
+  for(let i=1;i<=5;i++){
+    const d=document.getElementById(`l${i}`);
+    d.className='level-dot'+(i===1?' active':'');
+  }
+  document.getElementById('episodeLog').innerHTML =
+    '<div style="color:var(--muted);text-align:center;padding:20px;font-size:11px;font-family:Space Mono">Click "Simulate Training" to begin</div>';
+}
+
+function setView(v) {
+  state.currentView = v;
+  ['both','base','ft'].forEach(b => {
+    document.getElementById(`btn-${b}`).classList.toggle('active', b===v);
+  });
+}
+</script>
+</body>
+</html>

@@ -16,9 +16,16 @@ from uuid import uuid4
 from openenv.core.env_server.interfaces import Environment
 from openenv.core.env_server.types import State
 
+# try:
+#     from ..models import AdvanceAgentAction, AdvanceAgentObservation
+# except ImportError:
+#     from models import AdvanceAgentAction, AdvanceAgentObservation
+
 try:
-    from ..models import AdvanceAgentAction, AdvanceAgentObservation
+    # Try absolute import first (works in Hugging Face Spaces)
+    from models import AdvanceAgentAction, AdvanceAgentObservation
 except ImportError:
+    # Fall back to relative import
     from models import AdvanceAgentAction, AdvanceAgentObservation
 
 
