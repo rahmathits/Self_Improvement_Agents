@@ -1,6 +1,5 @@
 # ─────────────────────────────────────────────────────────────
-# EDA OpenEnv — Round 2 Dockerfile
-# Self-Improving Agent with Curriculum, Memory, Expert & Injection Detection
+# EDA OpenEnv — Optimized Fast Build Dockerfile
 # ─────────────────────────────────────────────────────────────
 
 FROM python:3.11-slim
@@ -13,20 +12,24 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONPATH="/app"
 ENV API_BASE_URL="https://router.huggingface.co/v1"
 ENV MODEL_NAME=""
+ENV ENABLE_WEB_INTERFACE=true
 
 WORKDIR /app
 
-# System dependencies
+# 🚀 Install system deps (added build tools for faster wheels fallback)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends git curl && \
+    apt-get install -y --no-install-recommends \
+        git curl build-essential && \
     rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
+# 🚀 Copy requirements first (for caching)
 COPY requirements.txt .
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
 
-# ── Core files ───────────────────────────────────────────────
+# 🚀 Install Python deps (optimized)
+RUN pip install --upgrade pip && \
+    pip install --prefer-binary --no-cache-dir -r requirements.txt
+
+# ── Copy app code AFTER deps (keeps cache intact) ─────────────
 COPY models.py          .
 COPY pipeline.py        .
 COPY grader.py          .
@@ -35,10 +38,7 @@ COPY client.py          .
 COPY inference.py       .
 COPY compare.py         .
 
-# ── Round 2: Self-improvement components ─────────────────────
 COPY self_improvement/  ./self_improvement/
-
-# ── Environment server ────────────────────────────────────────
 COPY server/            ./server/
 COPY tools/             ./tools/
 
@@ -47,6 +47,7 @@ RUN touch __init__.py && \
     touch server/__init__.py && \
     touch self_improvement/__init__.py
 
+# Create runtime dirs
 RUN mkdir -p /app/data /app/results
 
 # Healthcheck
